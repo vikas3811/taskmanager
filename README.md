@@ -1,154 +1,72 @@
-TASKFLOW - TEAM TASK MANAGER
-Full-Stack Web Application
-Vikas Kumar | vikaskr3811@gmail.com | github.com/vikas3811
+# TaskFlow
 
+A task manager for small teams. Create a project, add people, assign tasks, and see what is late.
 
-ABOUT THE PROJECT
-----------------------------------------------------------------
-TaskFlow is a full-stack team productivity application where
-users can create projects, assign tasks, track progress and
-manage team access through role-based permissions.
+**Backend:** Java 17, Spring Boot, Spring Security, JWT, JPA, PostgreSQL
+**Frontend:** React 18, Vite, Axios
 
-Built as part of a take-home assessment for ethara.ai with a
-timeline of 1-2 days.
+## What it does
 
-TECH STACK
-----------------------------------------------------------------
-Backend:
-  - Java 17
-  - Spring Boot 3.2
-  - Spring Security + JWT
-  - Spring Data JPA / Hibernate
-  - PostgreSQL
-  - Maven
+- Sign up and log in with JWT. Passwords are stored as bcrypt hashes.
+- Create projects and add or remove members.
+- Assign tasks with a priority, a due date and a status: `TODO → IN_PROGRESS → IN_REVIEW → DONE`.
+- See your own tasks, overdue tasks and overall progress on a dashboard.
 
-Frontend:
-  - React 18
-  - React Router DOM v6
-  - Axios
-  - Vite
+## Who can do what
 
-FEATURES
-----------------------------------------------------------------
-Authentication:
-  - User signup and login with JWT tokens
-  - Tokens validated on every protected request
-  - Passwords stored as bcrypt hashes
+Every request except signup and login needs a valid token. The service layer then checks your link to the project:
 
-Role-Based Access Control:
-  - ADMIN: create projects, manage members,
-           create and delete tasks
-  - MEMBER: view assigned projects,
-            create tasks, update task status
+| Action | Allowed for |
+|---|---|
+| View a project, create or update its tasks | Owner and members |
+| Edit or delete a project, manage members | Owner |
+| Delete a task | Project owner or the task's creator |
 
-Projects:
-  - Create, update, delete projects (Admin only)
-  - Add or remove team members
-  - Progress tracking per project
-  - Overdue task count
+## How a request travels
 
-Tasks:
-  - Create tasks inside projects
-  - Assign to any project member
-  - Four status stages:
-    TODO → IN_PROGRESS → IN_REVIEW → DONE
-  - Priority levels: LOW / MEDIUM / HIGH / URGENT
-  - Due dates with automatic overdue detection
-  - Edit and delete tasks
+```
+React → JwtRequestFilter → Controller → Service (access check) → Repository → PostgreSQL
+```
 
-Dashboard:
-  - Total projects, tasks, completed and overdue counts
-  - Overall progress bar
-  - Recent tasks and projects summary
+## Main endpoints
 
-My Tasks:
-  - View all tasks assigned to logged-in user
-  - Filter by status
-  - Overdue alert panel
-  - Quick inline status update
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/signup`, `/api/auth/login` | Get a token |
+| GET, POST | `/api/projects` | List or create projects |
+| POST, DELETE | `/api/projects/{id}/members/{userId}` | Manage members |
+| GET, POST | `/api/projects/{id}/tasks` | List or create tasks |
+| PATCH | `/api/tasks/{id}/status` | Move a task forward |
+| GET | `/api/tasks/my`, `/api/tasks/overdue` | Your tasks, late tasks |
+| GET | `/api/dashboard` | Summary numbers |
 
-DATABASE SCHEMA
-----------------------------------------------------------------
-5 Tables:
+## Run it
 
-users
-  - id, email (unique), password (bcrypt),
-    full_name, role, created_at
+You need Java 17+, Node 18+ and PostgreSQL with a database named `taskdb`.
 
-projects
-  - id, name, description, owner_id (FK), created_at
+```bash
+git clone https://github.com/vikas3811/taskmanager.git
+cd taskmanager/taskmanager
+export SPRING_DATASOURCE_USERNAME=postgres
+export SPRING_DATASOURCE_PASSWORD=your_password
+export APP_JWT_SECRET=a_long_random_string_of_your_own
+./mvnw spring-boot:run
+```
 
-project_members (join table)
-  - project_id (FK), user_id (FK)
+In a second terminal, from the repo root:
 
-tasks
-  - id, title, description, status, priority,
-    due_date, project_id (FK), assignee_id (FK),
-    created_by_id (FK), created_at, updated_at
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-REST API ENDPOINTS
-----------------------------------------------------------------
-Auth:
-  POST   /api/auth/signup
-  POST   /api/auth/login
+Open http://localhost:5173.
 
-Users:
-  GET    /api/users
-  GET    /api/users/me
+## What I'd improve next
 
-Projects:
-  GET    /api/projects
-  POST   /api/projects
-  GET    /api/projects/{id}
-  PUT    /api/projects/{id}
-  DELETE /api/projects/{id}
-  POST   /api/projects/{id}/members/{uid}
-  DELETE /api/projects/{id}/members/{uid}
+- Enforce the `ADMIN` role on the server. It is saved and sent to the UI, but access is decided by project ownership today.
+- Move the default secrets out of `application.properties`.
+- Add service tests for the access rules.
 
-Tasks:
-  GET    /api/projects/{pid}/tasks
-  POST   /api/projects/{pid}/tasks
-  GET    /api/tasks/{id}
-  PUT    /api/tasks/{id}
-  DELETE /api/tasks/{id}
-  PATCH  /api/tasks/{id}/status
-  GET    /api/tasks/my
-  GET    /api/tasks/overdue
-
-Dashboard:
-  GET    /api/dashboard
-
-SECURITY
-----------------------------------------------------------------
-- All endpoints except /api/auth/** require a valid JWT
-- JWT is signed with HS256 and expires in 24 hours
-- Role checks enforced at service layer
-- Members can only see projects they are added to
-- Only project owners can delete or modify their projects
-- Proper 401 and 403 responses for unauthorized access
-
-HOW TO RUN LOCALLY
-----------------------------------------------------------------
-Prerequisites: Java 17+, Maven, Node.js 18+, PostgreSQL
-
-1. Clone the repo:
-   git clone https://github.com/vikas3811/team-task-manager.git
-
-2. Create a PostgreSQL database named "taskmanager"
-
-3. Update backend/src/main/resources/application.properties:
-   spring.datasource.url=jdbc:postgresql://localhost:5432/taskmanager
-   spring.datasource.username=your_username
-   spring.datasource.password=your_password
-
-4. Run backend:
-   cd backend
-   mvn spring-boot:run
-   Starts at http://localhost:8080
-
-5. Run frontend:
-   cd frontend
-   npm install
-   npm run dev
-   Starts at http://localhost:5173
-
+Built in 1–2 days as a take-home assignment.
